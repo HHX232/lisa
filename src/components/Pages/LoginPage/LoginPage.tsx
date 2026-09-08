@@ -56,6 +56,10 @@ function LoginPage() {
           />
         </div>
 
+        <p className={styles.forgotRow}>
+          <a href="/forgot-password" className={styles.link}>Забыли пароль?</a>
+        </p>
+
         {error && <p className={styles.error}>{error}</p>}
 
         <button

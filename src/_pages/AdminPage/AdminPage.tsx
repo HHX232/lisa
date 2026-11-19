@@ -60,6 +60,7 @@ import { Fragment, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import styles from "./AdminPage.module.scss";
 import ProductFormModal from "./ProductFormModal/ProductFormModal";
+import Link from "next/link";
 
 const PAGE_SIZE = 10;
 type Tab =
@@ -70,7 +71,9 @@ type Tab =
   | "reviews"
   | "stones"
   | "certificates"
-  | "categories"| "installment"| 'settings';
+  | "categories"
+  | "installment"
+  | "settings";
 const EMPTY_CATEGORY: CategoryBody = {
   id: 0,
   label: "",
@@ -78,26 +81,27 @@ const EMPTY_CATEGORY: CategoryBody = {
   imagesMeta: [],
 };
 function AdminSettingsTab() {
-  const { data, isLoading } = useAdminSettings()
-  const updateMutation = useUpdateAdminSettings()
+  const { data, isLoading } = useAdminSettings();
+  const updateMutation = useUpdateAdminSettings();
 
-  const [form, setForm] = useState({ phoneNumber: '', email: '' })
+  const [form, setForm] = useState({ phoneNumber: "", email: "" });
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (data) setForm({ phoneNumber: data.phoneNumber ?? '', email: data.email ?? '' })
-  }, [data])
+    if (data)
+      setForm({ phoneNumber: data.phoneNumber ?? "", email: data.email ?? "" });
+  }, [data]);
 
   const handleSave = async () => {
     try {
-      await updateMutation.mutateAsync(form)
-      toast.success('Настройки сохранены')
+      await updateMutation.mutateAsync(form);
+      toast.success("Настройки сохранены");
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Ошибка')
+      toast.error(e instanceof Error ? e.message : "Ошибка");
     }
-  }
+  };
 
-  if (isLoading) return <div className={styles.state}>Загрузка...</div>
+  if (isLoading) return <div className={styles.state}>Загрузка...</div>;
 
   return (
     <div style={{ maxWidth: 480 }}>
@@ -105,7 +109,7 @@ function AdminSettingsTab() {
         <span className={styles.count}>Контактные данные админов</span>
       </div>
 
-      <div className={styles.tableWrap} style={{ padding: '28px 28px' }}>
+      <div className={styles.tableWrap} style={{ padding: "28px 28px" }}>
         <div className={styles.formGrid}>
           <label className={styles.formLabel}>
             Номер телефона
@@ -113,7 +117,9 @@ function AdminSettingsTab() {
               className={styles.formInput}
               type="text"
               value={form.phoneNumber}
-              onChange={e => setForm(f => ({ ...f, phoneNumber: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, phoneNumber: e.target.value }))
+              }
             />
           </label>
           <label className={styles.formLabel}>
@@ -122,23 +128,27 @@ function AdminSettingsTab() {
               className={styles.formInput}
               type="email"
               value={form.email}
-              onChange={e => setForm(f => ({ ...f, email: e.target.value }))}
+              onChange={(e) =>
+                setForm((f) => ({ ...f, email: e.target.value }))
+              }
             />
           </label>
         </div>
 
-        <div style={{ display: 'flex', justifyContent: 'flex-end', marginTop: 8 }}>
+        <div
+          style={{ display: "flex", justifyContent: "flex-end", marginTop: 8 }}
+        >
           <button
             className={styles.saveBtn}
             onClick={handleSave}
             disabled={updateMutation.isPending}
           >
-            {updateMutation.isPending ? 'Сохраняем...' : 'Сохранить'}
+            {updateMutation.isPending ? "Сохраняем..." : "Сохранить"}
           </button>
         </div>
       </div>
     </div>
-  )
+  );
 }
 function CategoriesTab() {
   const { data: categories = [], isLoading } = useAdminCategories();
@@ -311,7 +321,7 @@ function CategoriesTab() {
 
       {/* Edit / Create Modal */}
       {editCat && (
-        <div className={styles.overlay} >
+        <div className={styles.overlay}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <button
               className={styles.closeBtn}
@@ -502,7 +512,7 @@ function CategoriesTab() {
 
       {/* Delete Confirm */}
       {deleteCat && (
-        <div className={styles.overlay} >
+        <div className={styles.overlay}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <button
               className={styles.closeBtn}
@@ -540,71 +550,73 @@ function CategoriesTab() {
 
 const EMPTY_CARD: InstallmentCardBody = {
   id: 0,
-  address: '',
-  period: '',
-}
+  address: "",
+  period: "",
+};
 
 function InstallmentCardsTab() {
-  const { data: cards = [], isLoading } = useInstallmentCards()
-  const upsertMutation = useUpsertInstallmentCard()
-  const deleteMutation = useDeleteInstallmentCard()
+  const { data: cards = [], isLoading } = useInstallmentCards();
+  const upsertMutation = useUpsertInstallmentCard();
+  const deleteMutation = useDeleteInstallmentCard();
 
-  const [editCard, setEditCard] = useState<InstallmentCardBody | null>(null)
-  const [deleteCard, setDeleteCard] = useState<InstallmentCard | null>(null)
-  const [image, setImage] = useState<File | null>(null)
-  const [imagePreview, setImagePreview] = useState<string>('')
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [editCard, setEditCard] = useState<InstallmentCardBody | null>(null);
+  const [deleteCard, setDeleteCard] = useState<InstallmentCard | null>(null);
+  const [image, setImage] = useState<File | null>(null);
+  const [imagePreview, setImagePreview] = useState<string>("");
+  const fileRef = useRef<HTMLInputElement>(null);
 
   const openCreate = () => {
-    setEditCard({ ...EMPTY_CARD })
-    setImage(null)
-    setImagePreview('')
-  }
+    setEditCard({ ...EMPTY_CARD });
+    setImage(null);
+    setImagePreview("");
+  };
 
   const openEdit = (c: InstallmentCard) => {
-    setEditCard({ id: c.id, address: c.address, period: c.period })
-    setImage(null)
-    setImagePreview(c.image ?? '')
-  }
+    setEditCard({ id: c.id, address: c.address, period: c.period });
+    setImage(null);
+    setImagePreview(c.image ?? "");
+  };
 
   const handleFile = (f: File | null) => {
-    setImage(f)
+    setImage(f);
     if (f) {
-      const reader = new FileReader()
-      reader.onload = (e) => setImagePreview(e.target?.result as string)
-      reader.readAsDataURL(f)
+      const reader = new FileReader();
+      reader.onload = (e) => setImagePreview(e.target?.result as string);
+      reader.readAsDataURL(f);
     }
-  }
+  };
 
   const handleSave = async () => {
-    if (!editCard) return
+    if (!editCard) return;
     try {
-      await upsertMutation.mutateAsync({ card: editCard, image })
-      toast.success(editCard.id === 0 ? 'Карта создана' : 'Карта обновлена')
-      setEditCard(null)
-      setImage(null)
-      setImagePreview('')
+      await upsertMutation.mutateAsync({ card: editCard, image });
+      toast.success(editCard.id === 0 ? "Карта создана" : "Карта обновлена");
+      setEditCard(null);
+      setImage(null);
+      setImagePreview("");
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Ошибка')
+      toast.error(e instanceof Error ? e.message : "Ошибка");
     }
-  }
+  };
 
   const handleDelete = async () => {
-    if (!deleteCard) return
+    if (!deleteCard) return;
     try {
-      await deleteMutation.mutateAsync(deleteCard.id)
-      toast.success('Удалено')
-      setDeleteCard(null)
+      await deleteMutation.mutateAsync(deleteCard.id);
+      toast.success("Удалено");
+      setDeleteCard(null);
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : 'Ошибка')
+      toast.error(e instanceof Error ? e.message : "Ошибка");
     }
-  }
+  };
 
   return (
     <>
       <div className={styles.tabHeader}>
         <span className={styles.count}>{cards.length} карт</span>
-        <button className={styles.createBtn} onClick={openCreate}>+ Добавить</button>
+        <button className={styles.createBtn} onClick={openCreate}>
+          + Добавить
+        </button>
       </div>
 
       {isLoading && <p className={styles.loading}>Загрузка...</p>}
@@ -622,22 +634,42 @@ function InstallmentCardsTab() {
           </thead>
           <tbody>
             {!cards.length && (
-              <tr><td colSpan={5} className={styles.empty}>Нет карт рассрочки</td></tr>
+              <tr>
+                <td colSpan={5} className={styles.empty}>
+                  Нет карт рассрочки
+                </td>
+              </tr>
             )}
             {cards.map((c) => (
               <tr key={c.id}>
                 <td className={styles.idCell}>{c.id}</td>
                 <td>
-                  {c.image
-                    ? <img src={c.image} alt={c.address} className={styles.adThumb} />
-                    : <span className={styles.noImage}>—</span>}
+                  {c.image ? (
+                    <img
+                      src={c.image}
+                      alt={c.address}
+                      className={styles.adThumb}
+                    />
+                  ) : (
+                    <span className={styles.noImage}>—</span>
+                  )}
                 </td>
                 <td>{c.address}</td>
                 <td>{c.period}</td>
                 <td>
                   <div className={styles.actions}>
-                    <button className={styles.editBtn} onClick={() => openEdit(c)}>Изменить</button>
-                    <button className={styles.deleteBtn} onClick={() => setDeleteCard(c)}>Удалить</button>
+                    <button
+                      className={styles.editBtn}
+                      onClick={() => openEdit(c)}
+                    >
+                      Изменить
+                    </button>
+                    <button
+                      className={styles.deleteBtn}
+                      onClick={() => setDeleteCard(c)}
+                    >
+                      Удалить
+                    </button>
                   </div>
                 </td>
               </tr>
@@ -650,11 +682,17 @@ function InstallmentCardsTab() {
       {editCard && (
         <div className={styles.overlay}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-            <button className={styles.closeBtn} onClick={() => setEditCard(null)}>
-              <span /><span />
+            <button
+              className={styles.closeBtn}
+              onClick={() => setEditCard(null)}
+            >
+              <span />
+              <span />
             </button>
             <h2 className={styles.modalTitle}>
-              {editCard.id === 0 ? 'Новая карта рассрочки' : `Редактировать карту #${editCard.id}`}
+              {editCard.id === 0
+                ? "Новая карта рассрочки"
+                : `Редактировать карту #${editCard.id}`}
             </h2>
 
             <div className={styles.formGrid}>
@@ -663,7 +701,9 @@ function InstallmentCardsTab() {
                 <input
                   className={styles.formInput}
                   value={editCard.address}
-                  onChange={(e) => setEditCard((s) => s && { ...s, address: e.target.value })}
+                  onChange={(e) =>
+                    setEditCard((s) => s && { ...s, address: e.target.value })
+                  }
                 />
               </label>
               <label className={styles.formLabel}>
@@ -671,7 +711,9 @@ function InstallmentCardsTab() {
                 <input
                   className={styles.formInput}
                   value={editCard.period}
-                  onChange={(e) => setEditCard((s) => s && { ...s, period: e.target.value })}
+                  onChange={(e) =>
+                    setEditCard((s) => s && { ...s, period: e.target.value })
+                  }
                 />
               </label>
 
@@ -679,22 +721,42 @@ function InstallmentCardsTab() {
                 Изображение
                 <div className={styles.imageUpload}>
                   {imagePreview && (
-                    <div style={{ position: 'relative', display: 'inline-block' }}>
+                    <div
+                      style={{ position: "relative", display: "inline-block" }}
+                    >
                       <img
                         src={imagePreview}
                         alt=""
-                        style={{ width: 72, height: 52, objectFit: 'cover', borderRadius: 4, display: 'block' }}
+                        style={{
+                          width: 72,
+                          height: 52,
+                          objectFit: "cover",
+                          borderRadius: 4,
+                          display: "block",
+                        }}
                       />
                       <button
                         type="button"
-                        onClick={() => { setImage(null); setImagePreview('') }}
-                        style={{
-                          position: 'absolute', top: -6, right: -6,
-                          background: '#af0e0e', color: '#fff', border: 'none',
-                          borderRadius: '50%', width: 20, height: 20,
-                          cursor: 'pointer', fontSize: 12,
+                        onClick={() => {
+                          setImage(null);
+                          setImagePreview("");
                         }}
-                      >×</button>
+                        style={{
+                          position: "absolute",
+                          top: -6,
+                          right: -6,
+                          background: "#af0e0e",
+                          color: "#fff",
+                          border: "none",
+                          borderRadius: "50%",
+                          width: 20,
+                          height: 20,
+                          cursor: "pointer",
+                          fontSize: 12,
+                        }}
+                      >
+                        ×
+                      </button>
                     </div>
                   )}
                   <input
@@ -702,19 +764,35 @@ function InstallmentCardsTab() {
                     type="file"
                     accept="image/*"
                     className={styles.fileInput}
-                    onChange={(e) => { handleFile(e.target.files?.[0] ?? null); e.target.value = '' }}
+                    onChange={(e) => {
+                      handleFile(e.target.files?.[0] ?? null);
+                      e.target.value = "";
+                    }}
                   />
-                  <button className={styles.fileBtn} type="button" onClick={() => fileRef.current?.click()}>
-                    {imagePreview ? 'Заменить фото' : 'Выбрать фото'}
+                  <button
+                    className={styles.fileBtn}
+                    type="button"
+                    onClick={() => fileRef.current?.click()}
+                  >
+                    {imagePreview ? "Заменить фото" : "Выбрать фото"}
                   </button>
                 </div>
               </div>
             </div>
 
             <div className={styles.modalActions}>
-              <button className={styles.cancelBtn} onClick={() => setEditCard(null)}>Отмена</button>
-              <button className={styles.saveBtn} onClick={handleSave} disabled={upsertMutation.isPending}>
-                {upsertMutation.isPending ? 'Сохраняем...' : 'Сохранить'}
+              <button
+                className={styles.cancelBtn}
+                onClick={() => setEditCard(null)}
+              >
+                Отмена
+              </button>
+              <button
+                className={styles.saveBtn}
+                onClick={handleSave}
+                disabled={upsertMutation.isPending}
+              >
+                {upsertMutation.isPending ? "Сохраняем..." : "Сохранить"}
               </button>
             </div>
           </div>
@@ -723,26 +801,40 @@ function InstallmentCardsTab() {
 
       {/* Delete Confirm */}
       {deleteCard && (
-        <div className={styles.overlay} >
+        <div className={styles.overlay}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
-            <button className={styles.closeBtn} onClick={() => setDeleteCard(null)}>
-              <span /><span />
+            <button
+              className={styles.closeBtn}
+              onClick={() => setDeleteCard(null)}
+            >
+              <span />
+              <span />
             </button>
             <h2 className={styles.modalTitle}>Удалить карту?</h2>
             <p className={styles.deleteText}>
-              Вы уверены, что хотите удалить карту <strong>#{deleteCard.id}</strong>? Это действие необратимо.
+              Вы уверены, что хотите удалить карту{" "}
+              <strong>#{deleteCard.id}</strong>? Это действие необратимо.
             </p>
             <div className={styles.modalActions}>
-              <button className={styles.cancelBtn} onClick={() => setDeleteCard(null)}>Отмена</button>
-              <button className={styles.dangerBtn} onClick={handleDelete} disabled={deleteMutation.isPending}>
-                {deleteMutation.isPending ? 'Удаляем...' : 'Удалить'}
+              <button
+                className={styles.cancelBtn}
+                onClick={() => setDeleteCard(null)}
+              >
+                Отмена
+              </button>
+              <button
+                className={styles.dangerBtn}
+                onClick={handleDelete}
+                disabled={deleteMutation.isPending}
+              >
+                {deleteMutation.isPending ? "Удаляем..." : "Удалить"}
               </button>
             </div>
           </div>
         </div>
       )}
     </>
-  )
+  );
 }
 // ─────────────────────────────────────────────────────────────────────────────
 // Users Tab
@@ -1036,7 +1128,7 @@ function UsersTab() {
 
       {/* Delete Confirm */}
       {deleteUser && (
-        <div className={styles.overlay} >
+        <div className={styles.overlay}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <button
               className={styles.closeBtn}
@@ -1260,7 +1352,8 @@ function AdsTab() {
                         className={styles.reorderBtn}
                         onClick={() => handleMoveAd(ad, "down")}
                         disabled={
-                          reorderingAdId !== null || index === sortedAds.length - 1
+                          reorderingAdId !== null ||
+                          index === sortedAds.length - 1
                         }
                       >
                         ▼
@@ -1523,7 +1616,7 @@ function AdsTab() {
 
       {/* Delete Confirm */}
       {deleteAd && (
-        <div className={styles.overlay} >
+        <div className={styles.overlay}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <button
               className={styles.closeBtn}
@@ -1631,9 +1724,9 @@ function ProductsTab() {
     }
   };
 
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
-const totalElements = data?.totalElements ?? 0
-const products = data?.content ?? []
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const totalElements = data?.totalElements ?? 0;
+  const products = data?.content ?? [];
 
   const boolSelect = (
     value: boolean | undefined,
@@ -2017,9 +2110,12 @@ function OrdersTab() {
                                 />
                               )}
                               <div className={styles.orderItemInfo}>
-                                <span className={styles.orderItemTitle}>
+                                <Link
+                                  href={`/card/${item.product.id}`}
+                                  className={styles.orderItemTitle}
+                                >
                                   {item.product.title}
-                                </span>
+                                </Link>
                                 <span className={styles.orderItemPrice}>
                                   {item.product.currentPrice}{" "}
                                   {item.product.currency}
@@ -2595,7 +2691,7 @@ function StoneCategoriesTab() {
 
       {/* Edit / Create Modal */}
       {editStone && (
-        <div className={styles.overlay} >
+        <div className={styles.overlay}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <button
               className={styles.closeBtn}
@@ -3136,7 +3232,7 @@ function GiftCertificatesTab() {
 
       {/* Delete Confirm */}
       {deleteCert && (
-        <div className={styles.overlay} >
+        <div className={styles.overlay}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
             <button
               className={styles.closeBtn}
@@ -3204,12 +3300,13 @@ export default function AdminPage() {
           onClick={() => setTab("products")}
         >
           Товары
-        </button><button
-  className={`${styles.tab} ${tab === 'installment' ? styles.tabActive : ''}`}
-  onClick={() => setTab('installment')}
->
-  Рассрочка
-</button>
+        </button>
+        <button
+          className={`${styles.tab} ${tab === "installment" ? styles.tabActive : ""}`}
+          onClick={() => setTab("installment")}
+        >
+          Рассрочка
+        </button>
         <button
           className={`${styles.tab} ${tab === "orders" ? styles.tabActive : ""}`}
           onClick={() => setTab("orders")}
@@ -3235,11 +3332,11 @@ export default function AdminPage() {
           Сертификаты
         </button>
         <button
-  className={`${styles.tab} ${tab === 'settings' ? styles.tabActive : ''}`}
-  onClick={() => setTab('settings')}
->
-  Настройки админов
-</button>
+          className={`${styles.tab} ${tab === "settings" ? styles.tabActive : ""}`}
+          onClick={() => setTab("settings")}
+        >
+          Настройки админов
+        </button>
       </div>
 
       {tab === "users" && <UsersTab />}
@@ -3249,8 +3346,9 @@ export default function AdminPage() {
       {tab === "reviews" && <ReviewsTab />}
       {tab === "stones" && <StoneCategoriesTab />}
       {tab === "certificates" && <GiftCertificatesTab />}
-      {tab === 'settings' && <AdminSettingsTab />}
-      {tab === "categories" && <CategoriesTab />}{tab === 'installment' && <InstallmentCardsTab />}
+      {tab === "settings" && <AdminSettingsTab />}
+      {tab === "categories" && <CategoriesTab />}
+      {tab === "installment" && <InstallmentCardsTab />}
     </div>
   );
 }

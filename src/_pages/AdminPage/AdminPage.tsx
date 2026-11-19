@@ -1703,7 +1703,11 @@ function ProductsTab() {
 
   const handleDelete = async () => {
     if (!deleteProduct) return;
-    await deleteMutation.mutateAsync(deleteProduct.id);
+    try {
+      await deleteMutation.mutateAsync(deleteProduct.id);
+    } catch (e: unknown) {
+      toast.error(e instanceof Error ? e.message : "Ошибка");
+    }
     setDeleteProduct(null);
   };
 

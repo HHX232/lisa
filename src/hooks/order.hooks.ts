@@ -5,9 +5,9 @@ import { toast } from 'sonner'
 
 export const ORDERS_KEY = 'orders'
 
-export const useOrders = () => {
+export const useOrders = (userId: number, currency?: string) => {
   return useQuery({
-    queryKey: [ORDERS_KEY],
+    queryKey: [ORDERS_KEY, userId, currency],
     queryFn: () => orderService.getOrders(),
   })
 }

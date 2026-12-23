@@ -14,7 +14,7 @@ export interface ProductPageable {
   sort: ProductSort
 }
 
-export type ProductStatus = 'PENDING' | 'APPROVED'
+export type ProductStatus = 'PENDING' | 'APPROVED' | 'REJECTED' | 'SOLD'
 
 export interface Product {
   id: number

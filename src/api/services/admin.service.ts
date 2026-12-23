@@ -1,3 +1,4 @@
+import { prepareProductImage } from "../helpers/productImage";
 import { Advertisement } from "@/types/Advertisement.types";
 import {
   GiftCertificate,
@@ -244,7 +245,7 @@ async updateAdminSettings(body: AdminSettingsBody) {
   },
 
   async changeProductStatus(id: number, status: ProductStatus) {
-    await axiosClassic.patch(`/admin/products/${id}/status`, { status });
+    await axiosClassic.patch(`/admin/products/${id}/status`, { status }, { params: { status } });
   },
 
   async importProductsExcel(file: File) {
@@ -267,7 +268,9 @@ async updateAdminSettings(body: AdminSettingsBody) {
       "product",
       new Blob([JSON.stringify(payload)], { type: "application/json" }),
     );
-    images.forEach((img) => formData.append("images", img));
+    for (const image of images) {
+      formData.append("images", await prepareProductImage(image));
+    }
     const res = await fetch(`/api/proxy/products`, {
       method: "PUT",
       body: formData,

@@ -61,6 +61,7 @@ interface CardPageComponentProps {
   images?: string[];
   characteristics?: Characteristic[];
   id: string;
+  sold?: boolean;
   stockCount?: number;
   complectItems?: Product[];
   currentProduct?: Product;
@@ -84,6 +85,7 @@ function CardPageComponent({
     { label: "Каталог", href: "/catalog" },
   ],
   id,
+  sold,
   stockCount,
   complectItems = [],
   currentProduct,
@@ -117,7 +119,9 @@ function CardPageComponent({
 
           <div className={style.button_box}>
             <div className={style.top}>
-              <AddToCartButton productId={id} className={style.basket} stockCount={stockCount} />
+              {sold ? <button className={style.basket} disabled>Продано</button> : (
+                <AddToCartButton productId={id} className={style.basket} stockCount={stockCount} />
+              )}
              <FavoriteButton productId={id} />
 
             </div>

@@ -58,6 +58,7 @@ interface Filters {
 
 const fetchProducts = async (filters: Filters): Promise<ProductsResponse> => {
   const sp = new URLSearchParams()
+  sp.set('status', 'APPROVED')
   sp.set('page', String(filters.page))
   sp.set('size', String(filters.size))
 

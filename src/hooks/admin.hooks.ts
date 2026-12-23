@@ -127,7 +127,9 @@ export function useChangeProductStatus() {
   return useMutation({
     mutationFn: ({ id, status }: { id: number; status: ProductStatus }) =>
       adminService.changeProductStatus(id, status),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ADMIN_PRODUCTS_KEY })
+    onSuccess: () => Promise.all([ADMIN_PRODUCTS_KEY, ['cart'], ['favorites'], ['orders']].map(
+      queryKey => qc.invalidateQueries({ queryKey })
+    ))
   })
 }
 

@@ -1,4 +1,5 @@
 "use client";
+import Link from "next/link";
 import Footer from "@/components/Main/Footer/Footer";
 import Header from "@/components/Main/Header/Header";
 import Card from "@/components/Products/Card/Card";
@@ -27,7 +28,8 @@ function CartRow({
   const { mutate: update, isPending: isUpdating } = useUpdateCartItem();
   const { mutate: remove, isPending: isRemoving } = useRemoveCartItem();
 
-  const isPending = isUpdating || isRemoving;
+  const sold = item.status === "SOLD";
+  const isPending = isUpdating || isRemoving || sold;
 
   const decrement = () => {
     if ((item.count ?? 0) <= 1) remove(item.id);
@@ -43,7 +45,8 @@ function CartRow({
           <input
             type="checkbox"
             className={styles.checkbox}
-            checked={isSelected}
+            disabled={sold}
+            checked={!sold && isSelected}
             onChange={onToggleSelect}
             title="Выбрать для заказа"
           />
@@ -106,13 +109,14 @@ const { mutate: createOrder, isPending: isOrdering } = useCreateOrder({
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [orderSuccess, setOrderSuccess] = useState(false);
 
-  const itemsToOrder = items?.filter((item) => selected.has(item.id)) ?? [];
+  const available = items?.filter(item => item.status !== "SOLD") ?? [];
+  const itemsToOrder = available.filter(item => selected.has(item.id));
 
-  const allSelected = !!items?.length && selected.size === items.length;
+  const allSelected = available.length > 0 && itemsToOrder.length === available.length;
 
   const toggleSelectAll = () => {
     if (!items?.length) return;
-    setSelected(allSelected ? new Set() : new Set(items.map((item) => item.id)));
+    setSelected(allSelected ? new Set() : new Set(available.map((item) => item.id)));
   };
 
   const total = itemsToOrder.reduce(
@@ -145,6 +149,7 @@ const { mutate: createOrder, isPending: isOrdering } = useCreateOrder({
       <div className={styles.page}>
         <div className={`${styles.inner} container`}>
           <h1 className={styles.title}>Корзина</h1>
+          <Link className={styles.ordersLink} href="/profile#orders">Мои заказы →</Link>
 
           {isLoading && (
             <div className={styles.state}>
@@ -172,6 +177,7 @@ const { mutate: createOrder, isPending: isOrdering } = useCreateOrder({
                   <input
                     type="checkbox"
                     className={styles.checkbox}
+                    disabled={!available.length}
                     checked={allSelected}
                     onChange={toggleSelectAll}
                   />
@@ -195,7 +201,7 @@ const { mutate: createOrder, isPending: isOrdering } = useCreateOrder({
                   <span>Товаров</span>
                   <span>
                     {itemsToOrder.length}
-                    <span className={styles.selectedHint}> из {items?.length}</span>
+                    <span className={styles.selectedHint}> из {available.length}</span>
                   </span>
                 </div>
                 <div className={styles.summaryRow}>

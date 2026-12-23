@@ -100,16 +100,11 @@ async function CardPage({ params }: Props) {
     similarProducts = res.data ?? []
   }
 
-  let complectItems: Product[] | null = null
- try {
-    const res = await axiosClassic.get<Product[]>(`/products/${data.id}/complect-items`)
-    complectItems = res.data ?? []
-    console.log('complectItems',complectItems)
-  } catch {
-    complectItems = data.complectItems ?? []
-        console.log('complectItems catch',complectItems)
-
-  }
+  const linkedItems = data.isComplect
+    ? await productService.getComplectItems(data.id).catch(() => [])
+    : []
+  const complectItems = (linkedItems.length ? linkedItems : data.complectItems ?? [])
+    .filter(item => item.id !== data.id && (!item.status || item.status === 'APPROVED'))
 
   // 3. Random (middle page)
   if (!similarProducts.length) {
@@ -194,6 +189,7 @@ async function CardPage({ params }: Props) {
         images={data.images.map(el => el.url)}
         stores={data.inShops}
         characteristics={data.characteristics}
+        sold={data.status === 'SOLD'}
         stockCount={data.quantityInStock ?? data.count ?? 1}
         complectItems={complectItems}
         similarProducts={similarProducts ?? []}

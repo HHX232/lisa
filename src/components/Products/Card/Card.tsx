@@ -11,6 +11,7 @@ import styles from './Card.module.scss'
 function Card({
   id,
   title,
+  status,
   isComplect,
   currentPrice,
   originalPrice,
@@ -50,7 +51,7 @@ function Card({
           alt={title}
           width={400}
           height={300}
-          style={{ width: '100%', height: 'auto' }}
+          style={{ width: '100%', height: 'auto', opacity: status === 'SOLD' ? 0.45 : 1 }}
         />
         {isComplect && <span className={styles.complectBadge}>
           <Image className={styles.ring} src="/ring.svg" alt="ring" width={15} height={15} />
@@ -58,6 +59,7 @@ function Card({
       </div>
 
       <div className={styles.content}>
+        {status === 'SOLD' && <strong className={styles.sold}>Продано</strong>}
         {showTitleAfterPrice ? (
           <>
             {priceRowEl}

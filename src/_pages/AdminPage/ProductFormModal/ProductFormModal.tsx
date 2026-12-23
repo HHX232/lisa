@@ -10,6 +10,16 @@ import { toast } from "sonner";
 import ComplectPickerModal from "./ComplectPickerModal";
 import styles from "./ProductFormModal.module.scss";
 
+function ImagePreview({ file }: { file: File }) {
+  const ref = useRef<HTMLImageElement>(null);
+  useEffect(() => {
+    const url = URL.createObjectURL(file);
+    if (ref.current) ref.current.src = url;
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+  return <img ref={ref} alt="" />;
+}
+
 interface PickedProduct {
   id: number;
   title: string;
@@ -99,7 +109,6 @@ export default function ProductFormModal({ productId, onClose }: Props) {
     { id: string; url: string; displayOrder: number }[]
   >([]);
   const [newImages, setNewImages] = useState<File[]>([]);
-  const [newPreviews, setNewPreviews] = useState<string[]>([]);
   const [isLoading, setIsLoading] = useState(isEdit);
   const [shopInput, setShopInput] = useState("");
   const [complectProducts, setComplectProducts] = useState<PickedProduct[]>([]);
@@ -179,19 +188,12 @@ export default function ProductFormModal({ productId, onClose }: Props) {
   // ── Image handlers ───────────────────────────────────────────────────────
 
   const addFiles = (files: FileList | null) => {
-    if (!files) return;
-    Array.from(files).forEach((file) => {
-      setNewImages((prev) => [...prev, file]);
-      const reader = new FileReader();
-      reader.onload = (e) =>
-        setNewPreviews((prev) => [...prev, e.target?.result as string]);
-      reader.readAsDataURL(file);
-    });
+    const added = Array.from(files ?? []);
+    setNewImages(prev => [...prev, ...added]);
   };
 
   const removeNewImage = (idx: number) => {
-    setNewImages((prev) => prev.filter((_, i) => i !== idx));
-    setNewPreviews((prev) => prev.filter((_, i) => i !== idx));
+    setNewImages(prev => prev.filter((_, i) => i !== idx));
   };
 
   const toggleExistingDelete = (id: string) =>
@@ -943,11 +945,11 @@ export default function ProductFormModal({ productId, onClose }: Props) {
                 }}
               />
 
-              {newPreviews.length > 0 && (
+              {newImages.length > 0 && (
                 <div className={styles.imageGrid}>
-                  {newPreviews.map((src, i) => (
+                  {newImages.map((file, i) => (
                     <div key={i} className={styles.imageCard}>
-                      <img src={src} alt="" />
+                      <ImagePreview file={file} />
                       <button
                         type="button"
                         className={`${styles.imageAction} ${styles.imageActionDelete}`}

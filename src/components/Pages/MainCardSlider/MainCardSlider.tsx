@@ -65,7 +65,6 @@ export default function MainCardSlider({
 
   const ownSlides: SlideItem[] = images.map((src) => ({ src }));
   const complectSlides: SlideItem[] = complectItems
-    .filter((item) => item.status === "APPROVED")
     .map((item) => ({ src: item.imageUrl, href: `/card/${item.id}` }));
   const slides: SlideItem[] = [...ownSlides, ...complectSlides];
 
@@ -195,7 +194,7 @@ export default function MainCardSlider({
             <div className={styles.complectGrid}>
               {[
                 currentProduct,
-                ...complectItems.filter((i) => i.status === "APPROVED"),
+                ...complectItems,
               ].map((item) => (
                 <Card
                   key={item.id}

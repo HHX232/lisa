@@ -5,9 +5,56 @@ import TextInputUI from '@/components/UI/inputs/TextInputUI/TextInputUI'
 import ChangeEmailModal from '@/components/user/modals/ChangeEmailModal/ChangeEmailModal'
 import ChangePhoneModal from '@/components/user/modals/ChangePhoneModal/ChangePhoneModal'
 import { useMe, useUpdateContactInfo } from '@/hooks/User.queries'
+import Link from 'next/link'
+import { useOrders } from '@/hooks/order.hooks'
+import { useCurrency } from '@/hooks/useCurrency'
+import { ORDER_STATUS_LABELS } from '@/types/Order.types'
 import { IMe } from '@/types/user.types'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import styles from './ProfilePage.module.scss'
+
+const money = new Intl.NumberFormat('ru-BY', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
+
+function MyOrders({ userId }: { userId: number }) {
+  useEffect(() => {
+    if (window.location.hash === '#orders') document.getElementById('orders')?.scrollIntoView()
+  }, [])
+  const currency = useCurrency()
+  const { data: orders, isLoading, isError } = useOrders(userId, currency)
+
+  return (
+    <section id="orders" className={styles.section}>
+      <h2 className={styles.sectionTitle}>Мои заказы</h2>
+      {isLoading && <p>Загрузка заказов…</p>}
+      {isError && <p>Не удалось загрузить заказы</p>}
+      {orders?.length === 0 && <p>У вас пока нет заказов</p>}
+      {orders?.map(order => {
+        const total = order.items.reduce((sum, { product, count }) =>
+          sum + Math.round(product.currentPrice * 100) * count, 0)
+        const unit = order.items[0]?.product.currency || currency || 'BYN'
+        return (
+          <details key={order.id} className={styles.order}>
+            <summary>
+              <strong>Заказ №{order.id}</strong> · {ORDER_STATUS_LABELS[order.status]}
+              <span>{new Date(order.createdAt).toLocaleDateString('ru-BY')} · {order.items.length} поз. · Итого {money.format(total / 100)} {unit}</span>
+            </summary>
+            {order.items.map(({ product, count }) => (
+              <Link key={product.id} href={`/card/${product.id}`} className={styles.orderItem} data-sold={product.status === 'SOLD'}>
+                {product.imageUrl && <img src={product.imageUrl} alt="" width={46} height={40} />}
+                <span>{product.title}
+                  {product.status === 'SOLD' && <strong> Продано</strong>}
+                  <small>{money.format(product.currentPrice)} {product.currency || unit}
+                  {product.sale > 0 && <em> −{product.sale}%</em>}
+                </small></span>
+                <b>× {count}</b>
+              </Link>
+            ))}
+          </details>
+        )
+      })}
+    </section>
+  )
+}
 
 function ProfileForm({ me }: { me: IMe }) {
   const [name, setName] = useState(me.name ?? '')
@@ -85,6 +132,8 @@ function ProfileForm({ me }: { me: IMe }) {
           <button className={styles.editButton} onClick={() => setPhoneModalOpen(true)}>Изменить</button>
         </div>
       </section>
+
+      <MyOrders userId={me.id} />
 
       <ChangeEmailModal isOpen={emailModalOpen} onClose={() => setEmailModalOpen(false)} />
       <ChangePhoneModal isOpen={phoneModalOpen} onClose={() => setPhoneModalOpen(false)} />

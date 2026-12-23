@@ -1,3 +1,4 @@
+import type { AdminOrder, AdminOrdersResponse } from '@/types/Order.types'
 import { axiosClassic } from '../helpers/api.interceptor'
 
 export interface OrderItem {
@@ -17,8 +18,8 @@ const orderService = {
   },
 
   async getOrders() {
-    const res = await axiosClassic.get('/me/orders')
-    return res.data
+    const { data } = await axiosClassic.get<AdminOrder[] | AdminOrdersResponse>('/me/orders')
+    return Array.isArray(data) ? data : data.content
   },
 }
 

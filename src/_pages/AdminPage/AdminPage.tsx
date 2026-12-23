@@ -53,6 +53,7 @@ import {
   GiftCertificateBody,
 } from "@/types/GiftCertificate.types";
 import { ORDER_STATUS_LABELS, OrderStatus } from "@/types/Order.types";
+import { isAxiosError } from "axios";
 import { Product, ProductStatus } from "@/types/Product.types";
 import { StoneCategory, StoneCategoryBody } from "@/types/StoneCategory.types";
 import { UserRole } from "@/types/user.types";
@@ -1658,7 +1659,8 @@ function AdsTab() {
 // ─────────────────────────────────────────────────────────────────────────────
 const STATUS_LABELS: Record<ProductStatus, string> = {
   PENDING: "Неактивен",
-
+  SOLD: "Продано",
+  REJECTED: "Отклонён",
   APPROVED: "Активен",
 };
 
@@ -1712,7 +1714,12 @@ function ProductsTab() {
   };
 
   const handleStatusChange = (id: number, status: ProductStatus) => {
-    statusMutation.mutate({ id, status });
+    statusMutation.mutate({ id, status }, {
+      onError: (error) => {
+        const message = isAxiosError(error) && error.response?.data?.message;
+        toast.error(message || "Не удалось изменить статус товара");
+      },
+    });
   };
 
   const handleExcelImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -1799,9 +1806,9 @@ function ProductsTab() {
           onChange={(e) => setStatusFilter(e.target.value as any)}
         >
           <option value="">Статус: все</option>
-          <option value="PENDING">Неактивен</option>
-
-          <option value="APPROVED">Активен</option>
+          {Object.entries(STATUS_LABELS).map(([value, label]) => (
+            <option key={value} value={value}>{label}</option>
+          ))}
         </select>
         {boolSelect(isAdvertisement, setIsAdvertisement, "Реклама")}
         {boolSelect(isNaturalStone, setIsNaturalStone, "Нат. камень")}
@@ -1885,8 +1892,9 @@ function ProductsTab() {
                           —
                         </option>
                       )}
-                      <option value="PENDING">{STATUS_LABELS.PENDING}</option>
-                      <option value="APPROVED">{STATUS_LABELS.APPROVED}</option>
+                      {Object.entries(STATUS_LABELS).map(([value, label]) => (
+                        <option key={value} value={value}>{label}</option>
+                      ))}
                     </select>
                   </td>
                   <td>

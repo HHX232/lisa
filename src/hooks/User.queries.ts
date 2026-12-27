@@ -1,5 +1,7 @@
 'use client'
 
+import productService from '@/api/services/productService.service'
+import { forgetFavorite, restoreSoldFavorites, type Favorite } from './favoriteHistory'
 import userService from '@/api/services/user.service'
 import { IUpdateContactInfo, IChangeEmail, IChangePhone } from '@/types/user.types'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
@@ -19,9 +21,16 @@ export function useMe() {
 }
 
 export function useFavoriteProducts() {
+  const { data: user, isPending } = useMe()
   return useQuery({
-    queryKey: FAVORITES_QUERY_KEY,
-    queryFn: () => userService.getFavoriteProducts()
+    queryKey: [...FAVORITES_QUERY_KEY, user?.id],
+    enabled: !isPending,
+    queryFn: async ({ signal }) => {
+      const products = await userService.getFavoriteProducts()
+      if (!user) return products
+      return restoreSoldFavorites(user.id, products, async id =>
+        (await productService.getProductById(id, 'ru')).data, signal)
+    }
   })
 }
 
@@ -66,9 +75,18 @@ export function useVerifyPhone() {
 }
 
 export function useToggleFavorite() {
+  const { data: user } = useMe()
   const qc = useQueryClient()
   return useMutation({
-    mutationFn: (id: number | string) => userService.toggleFavoriteProduct(id),
+    mutationFn: async (id: number | string) => {
+      const queryKey = [...FAVORITES_QUERY_KEY, user?.id]
+      const favorite = qc.getQueryData<Favorite[]>(queryKey)?.find(p => p.id === Number(id))
+      if (!favorite?.restored) await userService.toggleFavoriteProduct(id)
+      if (user && favorite) {
+        await qc.cancelQueries({ queryKey })
+        forgetFavorite(user.id, favorite.id)
+      }
+    },
     onSuccess: () => qc.invalidateQueries({ queryKey: FAVORITES_QUERY_KEY })
   })
 }

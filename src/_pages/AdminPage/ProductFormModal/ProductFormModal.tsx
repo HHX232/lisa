@@ -471,7 +471,15 @@ export default function ProductFormModal({ productId, onClose }: Props) {
                       type="checkbox"
                       className={styles.toggleInput}
                       checked={form[key] as boolean}
-                      onChange={(e) => set(key, e.target.checked)}
+                      onChange={(e) => {
+                        const checked = e.target.checked;
+                        if (key === "isComplect" && !checked) {
+                          setForm((f) => ({ ...f, isComplect: false, complectItems: [] }));
+                          setComplectProducts([]);
+                          return;
+                        }
+                        set(key, checked);
+                      }}
                     />
                     <span className={styles.toggleTrack} />
                     <span className={styles.toggleText}>{label}</span>

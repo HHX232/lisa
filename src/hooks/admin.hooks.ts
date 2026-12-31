@@ -122,6 +122,14 @@ export function useDeleteAdminProduct() {
   })
 }
 
+export function useHardDeleteAdminProduct() {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: (id: number) => adminService.hardDeleteProduct(id),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ADMIN_PRODUCTS_KEY })
+  })
+}
+
 export function useChangeProductStatus() {
   const qc = useQueryClient()
   return useMutation({

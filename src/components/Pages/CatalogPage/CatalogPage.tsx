@@ -42,6 +42,7 @@ interface Filters {
   isAdvertisement?: boolean
   isComplect?: boolean
   isSouvenir?: boolean
+  isNaturalStone?: boolean
   minPrice?: number
   maxPrice?: number
   title?: string
@@ -65,6 +66,7 @@ const fetchProducts = async (filters: Filters): Promise<ProductsResponse> => {
   if (filters.isAdvertisement !== undefined) sp.set('isAdvertisement', String(filters.isAdvertisement))
   if (filters.isComplect !== undefined) sp.set('isComplect', String(filters.isComplect))
   if (filters.isSouvenir !== undefined) sp.set('isSouvenir', String(filters.isSouvenir))
+  if (filters.isNaturalStone !== undefined) sp.set('isNaturalStone', String(filters.isNaturalStone))
   if (filters.minPrice !== undefined) sp.set('minPrice', String(filters.minPrice))
   if (filters.maxPrice !== undefined) sp.set('maxPrice', String(filters.maxPrice))
   if (filters.title) sp.set('title', filters.title)
@@ -98,6 +100,7 @@ function useFilters() {
     isAdvertisement: searchParams.get('isAdvertisement') === 'true' ? true : searchParams.get('isAdvertisement') === 'false' ? false : undefined,
     isComplect: searchParams.get('isComplect') === 'true' ? true : searchParams.get('isComplect') === 'false' ? false : undefined,
     isSouvenir: searchParams.get('isSouvenir') === 'true' ? true : searchParams.get('isSouvenir') === 'false' ? false : undefined,
+    isNaturalStone: searchParams.get('isNaturalStone') === 'true' ? true : searchParams.get('isNaturalStone') === 'false' ? false : undefined,
     advertisementType: searchParams.get('advertisementType') ?? undefined,
     sort: (searchParams.get('sort') as SortField) ?? undefined,
     direction: (searchParams.get('direction') as SortDir) ?? undefined,
@@ -417,6 +420,7 @@ const currency = useCurrency()
       isAdvertisement: undefined,
       isComplect: undefined,
       isSouvenir: undefined,
+      isNaturalStone: undefined,
       minPrice: undefined,
       maxPrice: undefined,
       title: undefined,
@@ -431,6 +435,7 @@ const currency = useCurrency()
   const activeFiltersCount = [
     filters.isComplect,
     filters.isSouvenir,
+    filters.isNaturalStone,
     filters.minPrice,
     filters.maxPrice,
     filters.title,
@@ -533,6 +538,19 @@ const currency = useCurrency()
                 type="checkbox"
                 checked={!!filters.isComplect}
                 onChange={(e) => setFilters({ isComplect: e.target.checked ? true : undefined })}
+                hidden
+              />
+            </label>
+          </div>
+
+          <div className={styles.filterGroup}>
+            <label className={styles.complectCheckboxRow}>
+              <span className={`${styles.categoryCheckbox} ${filters.isNaturalStone ? styles.categoryCheckboxChecked : ''}`} />
+              Натуральный камень
+              <input
+                type="checkbox"
+                checked={!!filters.isNaturalStone}
+                onChange={(e) => setFilters({ isNaturalStone: e.target.checked ? true : undefined })}
                 hidden
               />
             </label>

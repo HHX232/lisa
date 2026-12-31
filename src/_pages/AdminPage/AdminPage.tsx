@@ -36,6 +36,7 @@ import {
   useDeleteInstallmentCard,
   useDeleteStoneCategory,
   useGiftCertificates,
+  useHardDeleteAdminProduct,
   useImportProductsExcel,
   useInstallmentCards,
   useStoneCategories,
@@ -1657,10 +1658,9 @@ function AdsTab() {
 // ─────────────────────────────────────────────────────────────────────────────
 // Products Tab
 // ─────────────────────────────────────────────────────────────────────────────
-const STATUS_LABELS: Record<ProductStatus, string> = {
+const STATUS_LABELS: Record<Exclude<ProductStatus, "REJECTED">, string> = {
   PENDING: "Неактивен",
   SOLD: "Продано",
-  REJECTED: "Отклонён",
   APPROVED: "Активен",
 };
 
@@ -1677,6 +1677,7 @@ function ProductsTab() {
   const [maxPrice, setMaxPrice] = useState("");
   const [deleteProduct, setDeleteProduct] = useState<Product | null>(null);
   const [importResult, setImportResult] = useState<string | null>(null);
+  const [importFile, setImportFile] = useState<File | null>(null);
   const [formProductId, setFormProductId] = useState<number | null | 0>(null);
   const excelRef = useRef<HTMLInputElement>(null);
 
@@ -1700,6 +1701,7 @@ function ProductsTab() {
   });
 
   const deleteMutation = useDeleteAdminProduct();
+  const hardDeleteMutation = useHardDeleteAdminProduct();
   const statusMutation = useChangeProductStatus();
   const importMutation = useImportProductsExcel();
 
@@ -1707,13 +1709,27 @@ function ProductsTab() {
     if (!deleteProduct) return;
     try {
       await deleteMutation.mutateAsync(deleteProduct.id);
+      setDeleteProduct(null);
     } catch (e: unknown) {
-      toast.error(e instanceof Error ? e.message : "Ошибка");
+      const apiMessage = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(apiMessage ?? (e instanceof Error ? e.message : "Ошибка"));
     }
-    setDeleteProduct(null);
+  };
+
+  const handleHardDelete = async () => {
+    if (!deleteProduct) return;
+    try {
+      const res = await hardDeleteMutation.mutateAsync(deleteProduct.id);
+      toast.success((res as { message?: string })?.message ?? "Товар полностью удалён");
+      setDeleteProduct(null);
+    } catch (e: unknown) {
+      const apiMessage = (e as { response?: { data?: { message?: string } } })?.response?.data?.message;
+      toast.error(apiMessage ?? (e instanceof Error ? e.message : "Ошибка"));
+    }
   };
 
   const handleStatusChange = (id: number, status: ProductStatus) => {
+    if (status === "REJECTED") return;
     statusMutation.mutate({ id, status }, {
       onError: (error) => {
         const message = isAxiosError(error) && error.response?.data?.message;
@@ -1722,16 +1738,26 @@ function ProductsTab() {
     });
   };
 
-  const handleExcelImport = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleExcelFileSelect = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    setImportResult(null);
+    setImportFile(file);
+    // allow selecting the same file again later
+    if (excelRef.current) excelRef.current.value = "";
+  };
+
+  const handleExcelImportConfirm = async () => {
+    if (!importFile) return;
     try {
-      const res = await importMutation.mutateAsync(file);
+      const res = await importMutation.mutateAsync(importFile);
       setImportResult(res?.message ?? "Импорт завершён");
-    } catch {
-      setImportResult("Ошибка импорта");
-    } finally {
-      if (excelRef.current) excelRef.current.value = "";
+      toast.success(res?.message ?? "Импорт завершён");
+      setImportFile(null);
+    } catch (e) {
+      const message = e instanceof Error && e.message ? e.message : "Ошибка импорта";
+      setImportResult(message);
+      toast.error(message);
     }
   };
 
@@ -1770,7 +1796,7 @@ function ProductsTab() {
             type="file"
             accept=".xlsx,.xls"
             className={styles.fileInput}
-            onChange={handleExcelImport}
+            onChange={handleExcelFileSelect}
           />
           <button
             className={styles.importBtn}
@@ -1892,6 +1918,11 @@ function ProductsTab() {
                           —
                         </option>
                       )}
+                      {product.status === "REJECTED" && (
+                        <option value="REJECTED" disabled>
+                          Отклонён
+                        </option>
+                      )}
                       {Object.entries(STATUS_LABELS).map(([value, label]) => (
                         <option key={value} value={value}>{label}</option>
                       ))}
@@ -1939,6 +1970,49 @@ function ProductsTab() {
         />
       )}
 
+      {importFile && (
+        <div className={styles.overlay} onClick={() => !importMutation.isPending && setImportFile(null)}>
+          <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
+            <button
+              className={styles.closeBtn}
+              onClick={() => !importMutation.isPending && setImportFile(null)}
+              aria-label="Закрыть"
+            >
+              <span />
+              <span />
+            </button>
+            <h2 className={styles.modalTitle}>Импорт товаров из Excel</h2>
+            <p className={styles.deleteText}>
+              Будет выполнен импорт из файла:
+              <br />
+              <strong>{importFile.name}</strong>
+              {importFile.size ? (
+                <span> ({Math.max(1, Math.round(importFile.size / 1024))} КБ)</span>
+              ) : null}
+            </p>
+            <p className={styles.deleteText} style={{ marginTop: 8 }}>
+              Перед импортом убедитесь, что выбран правильный файл. После подтверждения данные будут отправлены на сервер.
+            </p>
+            <div className={styles.modalActions}>
+              <button
+                className={styles.cancelBtn}
+                onClick={() => setImportFile(null)}
+                disabled={importMutation.isPending}
+              >
+                Отмена
+              </button>
+              <button
+                className={styles.createBtn}
+                onClick={handleExcelImportConfirm}
+                disabled={importMutation.isPending}
+              >
+                {importMutation.isPending ? "Импорт..." : "Подтвердить импорт"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {deleteProduct && (
         <div className={styles.overlay}>
           <div className={styles.modal} onClick={(e) => e.stopPropagation()}>
@@ -1951,9 +2025,12 @@ function ProductsTab() {
             </button>
             <h2 className={styles.modalTitle}>Удалить товар?</h2>
             <p className={styles.deleteText}>
-              Вы уверены, что хотите удалить{" "}
-              <strong>{deleteProduct.title}</strong> (ID: {deleteProduct.id})?
-              Это действие необратимо.
+              <strong>{deleteProduct.title}</strong> (ID: {deleteProduct.id})
+              <br />
+              <br />
+              <b>«Удалить (в архив)»</b> — пометит товар как «Продано» (мягкое удаление).
+              <br />
+              <b>«Удалить навсегда»</b> — полностью удалит товар из базы. Если товар есть в заказах, полное удаление будет запрещено.
             </p>
             <div className={styles.modalActions}>
               <button
@@ -1963,11 +2040,20 @@ function ProductsTab() {
                 Отмена
               </button>
               <button
-                className={styles.dangerBtn}
+                className={styles.editBtn}
                 onClick={handleDelete}
-                disabled={deleteMutation.isPending}
+                disabled={deleteMutation.isPending || hardDeleteMutation.isPending}
+                title="Пометить как Продано"
               >
-                {deleteMutation.isPending ? "Удаляем..." : "Удалить"}
+                {deleteMutation.isPending ? "Удаляем..." : "Удалить (в архив)"}
+              </button>
+              <button
+                className={styles.dangerBtn}
+                onClick={handleHardDelete}
+                disabled={deleteMutation.isPending || hardDeleteMutation.isPending}
+                title="Удалить из базы навсегда"
+              >
+                {hardDeleteMutation.isPending ? "Удаляем..." : "Удалить навсегда"}
               </button>
             </div>
           </div>

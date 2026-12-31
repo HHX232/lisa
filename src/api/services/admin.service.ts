@@ -244,6 +244,11 @@ async updateAdminSettings(body: AdminSettingsBody) {
     await axiosClassic.delete(`/admin/products/${id}`);
   },
 
+  async hardDeleteProduct(id: number) {
+    const res = await axiosClassic.delete<{ message?: string }>(`/admin/products/${id}/hard`);
+    return res.data;
+  },
+
   async changeProductStatus(id: number, status: ProductStatus) {
     await axiosClassic.patch(`/admin/products/${id}/status`, { status }, { params: { status } });
   },
@@ -256,7 +261,18 @@ async updateAdminSettings(body: AdminSettingsBody) {
       body: formData,
       credentials: "include",
     });
-    if (!res.ok) throw new Error(await res.text());
+    if (!res.ok) {
+      let message = await res.text();
+      try {
+        const data = JSON.parse(message);
+        if (data && typeof data.message === "string") {
+          message = data.message;
+        }
+      } catch {
+        // response is not JSON — keep the raw text
+      }
+      throw new Error(message);
+    }
     return res.json() as Promise<{ message?: string }>;
   },
 
